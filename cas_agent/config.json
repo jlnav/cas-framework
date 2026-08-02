@@ -1,0 +1,68 @@
+{
+  "_comment": "Sites the agent can run work on. Pick one with the SYSTEM env var. Everything site-specific lives here, not in code. 'target' is handed verbatim to the task's remote_fn, so put any paths the remote side needs in it.",
+
+  "systems": {
+    "example": {
+      "_comment": "Minimal single-bucket site. Start here with example.",
+      "endpoint": "00000000-0000-0000-0000-000000000000",
+      "ppn": 4,
+      "max_concurrent": 2,
+      "target": {
+        "work_dir": "/path/on/the/compute/system/cas_runs"
+      },
+      "buckets": {
+        "default": {
+          "num_nodes": 1,
+          "user_config": {
+            "account": "MYPROJECT",
+            "queue": "debug",
+            "num_nodes": 1,
+            "walltime": "00:30:00",
+            "init_blocks": 0,
+            "min_blocks": 0,
+            "max_blocks": 1,
+            "max_retries_on_system_failure": 0
+          }
+        }
+      }
+    },
+
+    "polaris": {
+      "_comment": "Example ALCF Polaris config with two buckets: a small quick one and a larger long one. A task can route a job with bucket_for(); otherwise the first is used.",
+      "endpoint": "00000000-0000-0000-0000-000000000000",
+      "ppn": 4,
+      "max_concurrent": 5,
+      "target": {
+        "work_dir": "/lus/eagle/projects/MYPROJECT/cas_runs"
+      },
+      "buckets": {
+        "small": {
+          "num_nodes": 6,
+          "user_config": {
+            "account": "MYPROJECT",
+            "queue": "debug-scaling",
+            "num_nodes": 6,
+            "walltime": "01:00:00",
+            "init_blocks": 0,
+            "min_blocks": 0,
+            "max_blocks": 1,
+            "max_retries_on_system_failure": 0
+          }
+        },
+        "large": {
+          "num_nodes": 20,
+          "user_config": {
+            "account": "MYPROJECT",
+            "queue": "prod",
+            "num_nodes": 20,
+            "walltime": "03:00:00",
+            "init_blocks": 0,
+            "min_blocks": 0,
+            "max_blocks": 1,
+            "max_retries_on_system_failure": 0
+          }
+        }
+      }
+    }
+  }
+}

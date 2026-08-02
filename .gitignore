@@ -1,0 +1,11 @@
+__pycache__/
+*.pyc
+.venv/
+# Secrets never belong in the repo.
+.slack_webhook
+.slack_bot_token
+# The example shared dir is a template; a live run's output is not committed.
+shared/logs/
+shared/runs/
+shared/journal/figures/*
+!shared/journal/figures/.gitkeep
