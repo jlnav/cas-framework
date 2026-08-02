@@ -26,13 +26,18 @@ globus-compute-endpoint start my-endpoint
 globus-compute-endpoint list          # note the endpoint UUID
 ```
 
-On an HPC system the endpoint config controls how jobs reach the batch scheduler
-(account, queue, node counts, walltime). Those values are supplied per job by the
-framework from `config.json`, so the endpoint should be configured to accept them
-rather than hard-coding a single shape.
+On an HPC system the endpoint's template controls how jobs reach the batch
+scheduler (account, queue, node counts, walltime). The framework supplies those
+per job from `config.json`, so the template must accept them as variables rather
+than hard-code one shape.
+
+`endpoints/` has working templates for PBS (tested on ALCF Polaris) and Slurm.
+Copy the closer one and edit the marked lines:
+**[../endpoints/README.md](../endpoints/README.md)**.
 
 Verify the endpoint works on its own before involving the agent — a broken
-endpoint looks like an agent that submits and never gets anything back.
+endpoint looks exactly like an agent that submits and never gets anything back.
+There is a two-line test for this in the endpoints README.
 
 ## 3. Configure your system
 
@@ -77,8 +82,7 @@ Two files the agent reads:
 - `cas_agent/user_prompt.md` — the brief for one particular run. Swap it per run
   with `USER_PROMPT_FILE=my_prompt.md`.
 
-Time spent here is repaid directly: the agent's search is only as good as its
-understanding of what it is looking for.
+The agent's search is only as good as its understanding of what it is looking for.
 
 ## 6. Run
 

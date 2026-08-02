@@ -48,7 +48,7 @@ with:
 
 ## remote_fn must be self-contained
 
-**This is the one rule that catches everyone.** Globus Compute ships your function
+Globus Compute ships your function
 to the worker **by source**. It does not ship the rest of the module. On the
 worker there are no module-level imports, no globals, no other functions from
 your file — only the source of `remote_fn` itself.

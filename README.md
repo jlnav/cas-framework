@@ -49,6 +49,7 @@ cas_agent/          the framework. run from here
   list_agents.sh    which agents are running
   kill_agent.sh     stop one cleanly
 example/            a worked example: a toy MPI job you can actually run
+endpoints/          working Globus Compute endpoint templates (PBS, Slurm)
 shared/             the shared directory the agents coordinate through
 docs/               setup and optional extras
 ```
@@ -59,7 +60,8 @@ docs/               setup and optional extras
 pip install -r requirements.txt
 ```
 
-1. Start a Globus Compute endpoint on your compute system and note its UUID.
+1. Start a Globus Compute endpoint on your compute system and note its UUID —
+   start from a template in `endpoints/`.
 2. Put the UUID and your queue details in `cas_agent/config.json`.
 3. Write your task — one file. Copy `example/` and edit.
 4. Describe your domain in the DOMAIN section of `cas_agent/prompt.md`, and the
@@ -101,8 +103,8 @@ def remote_fn(args, target):
 Optionally a cheap local comparator, which the framework offers to the agent only
 if you define one.
 
-The one rule that catches everyone: `remote_fn` is shipped to the worker **by
-source**, so it cannot see the rest of your module. Every import goes inside it,
+`remote_fn` is shipped to the worker **by source**, so it cannot see the rest of
+your module. Every import goes inside it,
 and paths come in through `target`. Details and a checklist:
 **[docs/writing_a_task.md](docs/writing_a_task.md)**.
 
