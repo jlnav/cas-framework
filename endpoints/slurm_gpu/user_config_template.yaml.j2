@@ -42,6 +42,9 @@ engine:
 
     walltime: {{ walltime|default("00:30:00") }}
 
+    # These are the ceilings on what an agent can consume. default() is only a
+    # fallback -- hard-code a value, or clamp it, to make it an enforced limit
+    # (see endpoints/README.md). max_blocks caps concurrent batch jobs.
     nodes_per_block: {{ num_nodes|default(1) }}
     init_blocks: 0
     min_blocks: 0

@@ -73,6 +73,32 @@ print(ex.submit(hello).result())
 If that returns a hostname, the endpoint, the template and your scheduler
 arguments all work, and anything that fails afterwards is the task or the agent.
 
+## Limits: the endpoint is where you enforce them
+
+The endpoint decides what reaches the scheduler, so it is where ceilings belong.
+`max_concurrent` in `config.json` is agent-side; a limit in the template holds
+regardless of what any agent asks for.
+
+- **`max_blocks`** — caps how many batch jobs this endpoint has outstanding at
+  once, whatever the agent submits. Extra tasks queue inside the existing blocks.
+  Both templates ship with `max_blocks: 1`.
+- **`nodes_per_block`** — how big each job is.
+- **`walltime`** — how long each job may run.
+
+Note that `{{ walltime|default("00:30:00") }}` is a **fallback, not a ceiling**: it
+applies only when the agent supplies nothing. To make a value an enforced limit,
+either hard-code it:
+
+```yaml
+    walltime: "01:00:00"           # agents cannot ask for longer
+```
+
+or clamp what is passed:
+
+```yaml
+    nodes_per_block: {{ [num_nodes|default(1), 8]|min }}     # never more than 8
+```
+
 ## Notes worth knowing
 
 - **Idle timeout.** The PBS template sets `idle_heartbeats_soft: 10`, so ~5 idle
