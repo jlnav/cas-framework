@@ -1,7 +1,7 @@
 # CAS-Framework
 
-**Collaborative Agentic Search** — a framework for running AI agents that search a
-problem space by submitting work to HPC, reasoning about the results, and
+**Collaborative Agentic Search** — a framework for running AI agents that collaborate
+on a campaign, submitting work to HPC systems, reasoning about the results, and
 coordinating with each other through a shared directory.
 
 The framework is domain-agnostic. You supply one file saying what a job is; it
@@ -13,8 +13,8 @@ Agentic Search for Quantum Advantage*, which this framework was extracted from.
 
 ## What it gives you
 
-- **An agent that runs for days.** One continuous conversation, submitting work,
-  collecting results, and deciding what to try next.
+- **Agents that runs continously.** submitting work, collecting
+  results, and deciding what to try next.
 - **A method, not just a loop.** The agent works in explicit cycles — observe,
   hypothesise, predict, experiment, interpret — recording predictions *before*
   running, keeping a terse cross-run logbook, and writing each cycle up in a
