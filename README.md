@@ -60,8 +60,8 @@ docs/               setup and optional extras
 pip install -r requirements.txt
 ```
 
-1. Start a Globus Compute endpoint on your compute system and note its UUID —
-   start from a template in `endpoints/`.
+1. Start a Globus Compute endpoint on your compute system and note its UUID.
+   Templates for PBS and Slurm: **[endpoints/](endpoints/README.md)**.
 2. Put the UUID and your queue details in `cas_agent/config.json`.
 3. Write your task — one file. Copy `example/` and edit.
 4. Describe your domain in the DOMAIN section of `cas_agent/prompt.md`, and the
