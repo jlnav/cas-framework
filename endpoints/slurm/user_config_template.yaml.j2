@@ -1,0 +1,56 @@
+# Globus Compute endpoint template -- Slurm.
+#
+# Lives on the machine that runs the work, at
+#   ~/.globus_compute/<endpoint-name>/user_config_template.yaml.j2
+# The {{ variables }} are filled per job from the "user_config" block of the
+# matching bucket in cas_agent/config.json.
+#
+# EDIT: account, partition, worker_init.
+# Slurm calls it "partition" where PBS calls it "queue"; this accepts either.
+
+engine:
+  type: GlobusComputeEngine
+  max_workers_per_node: 1          # one task per node at a time
+
+  provider:
+    type: SlurmProvider
+    launcher:
+      type: SimpleLauncher         # the worker runs on the head node; the task's
+                                   # own srun or mpiexec spans the allocation
+
+    account: {{ account }}
+    partition: {{ partition | default(queue) }}
+    walltime: {{ walltime | default("00:30:00") }}
+
+    # Ceilings on what an agent can consume. default() is a fallback, not a limit:
+    # an agent passing a larger value gets the larger value. To enforce a maximum,
+    # hard-code the line or clamp it -- see endpoints/README.md.
+    nodes_per_block: {{ num_nodes | default(1) }}
+    init_blocks: 0
+    min_blocks: 0
+    max_blocks: 1                  # at most one batch job outstanding at a time
+
+    # EDIT: activate the environment the job needs. The worker starts in a bare
+    # shell, so anything the job assumes must be set up here.
+    worker_init: |
+      # module load ...
+      # source ~/venvs/myenv/bin/activate
+
+    # Parsl already emits --job-name, --output, --error, --nodes, --time and
+    # --ntasks-per-node. Only add directives it does not generate, e.g.
+    # scheduler_options: |
+    #   #SBATCH --constraint=cpu
+
+# --- GPU nodes -----------------------------------------------------------------
+# For a GPU allocation, set the counts to YOUR node's shape and use SrunLauncher
+# so one worker lands on each GPU:
+#
+# engine:
+#   available_accelerators: 4      # GPUs per node
+#   max_workers_per_node: 4        # one worker per GPU
+#   provider:
+#     launcher:
+#       type: SrunLauncher
+#       overrides: "--ntasks-per-node=4"
+#     scheduler_options: |
+#       #SBATCH --gpus-per-node=4

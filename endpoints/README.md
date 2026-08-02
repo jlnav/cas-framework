@@ -6,7 +6,7 @@ the closer one and edit the marked lines.
 | | Scheduler | Tested on |
 |---|---|---|
 | `polaris_pbs/` | PBS Pro | ALCF Polaris |
-| `slurm_gpu/` | Slurm | GPU cluster, 4 GPUs/node |
+| `slurm/` | Slurm | CPU nodes; GPU variant noted in the file |
 
 ## How the pieces fit together
 
@@ -44,7 +44,7 @@ templates over `user_config_template.yaml.j2` there, then edit:
   activated here.
 - **PBS only:** `scheduler_options` declares the filesystems you touch. ALCF
   requires this; other PBS sites may not.
-- **Slurm only:** GPU counts in `scheduler_options` and `available_accelerators`.
+- **Slurm only:** the file ends with a commented GPU variant if you need one.
 
 Then:
 
