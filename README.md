@@ -4,8 +4,13 @@
 on a campaign, submitting work to HPC systems, reasoning about the results, and
 coordinating with each other through a shared directory.
 
-The framework is domain-agnostic. You supply one file saying what a job is; it
-supplies everything around that: the agent loop, job claiming so several agents
+The framework is domain-agnostic. You supply the science and the compute:
+
+- a task file saying what a job is
+- prompts describing what is being searched and what makes a result good
+- a Globus Compute endpoint on each HPC system you want to use
+
+It supplies everything around that: the agent loop, job claiming so several agents
 never duplicate work, run tracking, clean shutdown, and optional chat integration.
 
 A concrete instance is named `CAS-<domain>` — for example CAS-QA, *Collaborative
@@ -13,15 +18,17 @@ Agentic Search for Quantum Advantage*, which this framework was extracted from.
 
 ## What it gives you
 
-- **Agents that runs continously.** submitting work, collecting
-  results, and deciding what to try next.
+- **Agents that run continuously.** Submitting work, collecting results, and
+  deciding what to try next.
 - **A method, not just a loop.** The agent works in explicit cycles — observe,
   hypothesise, predict, experiment, interpret — recording predictions *before*
   running, keeping a terse cross-run logbook, and writing each cycle up in a
   journal.
-- **Several agents at once.** They coordinate through a shared directory and
-  claim work before running it, so no two duplicate each other. They can run on
-  different machines.
+- **Several researchers on one campaign.** Each runs their own agents against the
+  HPC systems they have access to, so a campaign can span machines and
+  allocations that no single person holds. The agents coordinate through the
+  shared directory and claim work before running it, so no two duplicate each
+  other. There is no central controller.
 - **Slack Integration** (optional). The agents post their own status, milestones
   and alerts as they go. You can also message the agent system: ask what the best
   result so far is, what a cycle concluded, or which agents are running, and get
