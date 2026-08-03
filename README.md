@@ -29,13 +29,13 @@ Agentic Search for Quantum Advantage*, which this framework was extracted from.
   allocations that no single person holds. The agents coordinate through the
   shared directory and claim work before running it, so no two duplicate each
   other. There is no central controller.
+- **Operational control.** See which agents are alive and where; stop one
+  cleanly so it finishes its current work and writes it up before exiting.
 - **Slack Integration** (optional). The agents post their own status, milestones
   and alerts as they go. You can also message the agent system: ask what the best
   result so far is, what a cycle concluded, or which agents are running, and get
   an answer in seconds — or send an instruction that redirects a running agent,
   pointing it at a different region or telling it to wind down.
-- **Operational control.** See which agents are alive and where; stop one
-  cleanly so it finishes its current work and writes it up before exiting.
 
 ## Layout
 
