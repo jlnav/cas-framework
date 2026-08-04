@@ -63,12 +63,19 @@ where the root is something like `/lus/eagle/projects`.
 Then:
 
 ```
-./sync_shared.sh            # pull outputs, then publish the shared dir
-./sync_shared.sh --no-pull  # publish only
+./sync_shared.sh          # publish the shared dir to the mirror
+./sync_shared.sh -n       # do not wait for the push; leave it running on Globus
 ```
 
 It is a standalone script. Run it by hand or from cron; the agent neither calls
 it nor depends on it.
+
+Interrupting the script does not stop a transfer — use `globus task cancel <id>`,
+and `globus task list --limit 5` to see recent ones.
+
+A pull step is included but commented out, since what to copy back is
+workflow-specific. Only pull paths no local agent writes: `--sync-level mtime`
+also overwrites on a size mismatch, so a newer local file is not protected.
 
 ## What to sync
 

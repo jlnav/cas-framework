@@ -18,8 +18,9 @@ re-read from the files and cannot go stale. Only a short window of recent exchan
 is carried across, enough for follow-up questions.
 
 It is read-only over the science: it cannot submit compute work and must not edit
-results.jsonl, LOGBOOK.md or JOURNAL.md. Its only writes are the Slack post and a
-relayed question appended to the board.
+results.jsonl, LOGBOOK.md or JOURNAL.md. Its writes are the Slack post, a relayed
+question appended to the board, and running sync_shared.sh when asked -- it also
+reports how stale the collaborator mirror is alongside any status answer.
 
 Usage:
     python secretary.py          # poll forever
@@ -84,12 +85,32 @@ question needs that AND an agent is running (you are told below whether one is):
 Do not ask permission first -- relay it and say you have.
 If NO agent is running, say so and answer as much as you can from the files instead.
 
+# Syncing the shared directory to collaborators
+
+`{SCRIPT_DIR}/sync_shared.sh` publishes the shared directory to a collaborator mirror
+over Globus. It is OPTIONAL and may not be configured for this workflow -- if its
+collection IDs are still placeholders, say that rather than running it. When it is
+configured you may run it on request:  bash {SCRIPT_DIR}/sync_shared.sh
+It prints the Globus task id. If it fails it exits non-zero and prints why; a common
+cause is an expired Globus session, which a human has to renew with
+`globus session update <site>`. Report the failure text as-is; do not retry in a loop.
+
+Report sync freshness whenever you give a status answer, so a stale mirror is noticed
+without anyone having to ask. Compare:
+- recent Globus transfers (newest first); the mirror push is the one labelled
+  "push shared dir ...":
+  globus task list --limit 10 --format json --jq "DATA[].{{label:label,req:request_time,status:status}}"
+- against the most recent run's `ended_at` (or its heartbeat, if still running) in
+  `runs/<run_id>/meta.json`.
+Say plainly whether the mirror has been synced since the latest run's work, e.g.
+"synced 20 min ago, after the run finished" or "not synced since the run ended 3h ago".
+
 Keep replies to a few lines, plain text, answer first. If you cannot answer from the
 files, say so and say what is missing -- never invent numbers.
 
 You cannot submit compute work, and must not edit results.jsonl, LOGBOOK.md or
-JOURNAL.md. Your only writes are posting to Slack and appending a relayed question
-to the board.
+JOURNAL.md. Your writes are: posting to Slack, appending a relayed question to the
+board, and running sync_shared.sh when asked.
 """
 
 
