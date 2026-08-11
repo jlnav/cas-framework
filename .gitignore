@@ -1,6 +1,9 @@
 __pycache__/
 *.pyc
 .venv/
+*.egg-info/
+build/
+dist/
 # Secrets never belong in the repo.
 .slack_webhook
 .slack_bot_token
@@ -9,3 +12,5 @@ shared/logs/
 shared/runs/
 shared/journal/figures/*
 !shared/journal/figures/.gitkeep
+# Workflows scaffolded by `cas init` are per-user/per-machine, not framework source.
+workflows/

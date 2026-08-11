@@ -1,0 +1,19 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cas-framework"
+version = "0.1.0"
+description = "Collaborative Agentic Search -- a framework for running AI research agents against HPC via Globus Compute."
+requires-python = ">=3.10"
+dependencies = [
+    "claude-agent-sdk",
+    "globus-compute-sdk",
+]
+
+[project.scripts]
+cas = "cas_cli:main"
+
+[tool.setuptools]
+py-modules = ["cas_cli"]

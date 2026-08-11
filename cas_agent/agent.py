@@ -30,7 +30,10 @@ import tools
 from tools import create_server, shutdown_executor
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
-PROMPTS_DIR = os.path.join(SCRIPT_DIR, "prompts")
+# Override to point at a workflow's own prompts/ dir (see cas_cli.py / `cas init`)
+# so a scaffolded workflow can keep its DOMAIN prompt self-contained instead of
+# editing the shared cas_agent/prompts/ in place.
+PROMPTS_DIR = os.environ.get("PROMPTS_DIR", os.path.join(SCRIPT_DIR, "prompts"))
 SHARED_DIR = os.environ.get("SHARED_DIR", SCRIPT_DIR)
 SYSTEM = os.environ.get("SYSTEM", "example")
 ROLE = os.environ.get("ROLE", "both")

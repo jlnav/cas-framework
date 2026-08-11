@@ -45,14 +45,24 @@ The framework is domain-agnostic. The science is supplied by the user as a
 work claiming, capacity limits, run tracking, clean shutdown, chat integration —
 is what this repo provides.
 
-Language: Python 3.10+, plus bash. No build system, no package metadata, no
-tests, no linter config, no CI.
+Language: Python 3.10+, plus bash. No tests, no linter config, no CI. There is a
+minimal `pyproject.toml` (see §2), but only to give the `cas` scaffolding CLI a
+console-script entry point — it does not package `cas_agent/`, which still runs
+in place as loose scripts (see §2's "how the modules find each other").
 
 ---
 
 ## 2. Repository map
 
 ```
+pyproject.toml               packaging for the `cas` CLI only (console-script
+                              entry point); does NOT package cas_agent/, which
+                              still runs in place — see below
+cas_cli.py                    the `cas` CLI (currently: `cas init`). Stdlib-only:
+                              it must run before requirements.txt is even checked
+workflows/                   created by `cas init`, one dir per scaffolded
+                              workflow (gitignored — see §9 "Things not to do")
+
 cas_agent/                  the framework itself; the Python runs FROM this dir
   __init__.py               empty; see the warning below — it does NOT make this importable as a package
   agent.py        598 ln    the round loop, run dir, heartbeat, shutdown, Slack scheduling
@@ -363,6 +373,7 @@ Set in the `run_*.sh` launchers. Read at import time.
 | `TASK_MODULE` | `task` | tools | module name inside `TASK_DIR` |
 | `CONFIG_FILE` | `config.json` | tools | relative to `cas_agent/` |
 | `USER_PROMPT_FILE` | `user_prompt.md` | agent | swap the per-run brief |
+| `PROMPTS_DIR` | `cas_agent/prompts` | agent | point at a workflow's own prompts/ dir (set by `cas init`-generated `run.sh`) |
 | `CAS_MAX_SUBMITS` | `60` | tools | total remote jobs per run (hard backstop) |
 | `CAS_MAX_RUNTIME` | unset | agent | wallclock seconds; unset = no limit |
 | `CAS_STALL_LIMIT` | unset | agent | cap on a no-progress wait; unset = wait forever |
@@ -432,12 +443,16 @@ not have. So:
 ```bash
 # syntax / import sanity (tools.py imports at module scope, so this exercises
 # config loading and task-plugin loading too)
-python3 -m py_compile cas_agent/*.py example/*.py
+python3 -m py_compile cas_agent/*.py example/*.py cas_cli.py
 
 cd cas_agent && python3 -c "import tools; print(tools.tool_names())"   # needs deps installed
 
 bash -n cas_agent/scripts/*.sh          # shell syntax check
 python3 -m json.tool cas_agent/config.json > /dev/null
+
+# cas init end to end (no deps/endpoint needed to exercise the scaffolding
+# itself; requirement checks will fail without claude-agent-sdk installed)
+printf 'y\n<uuid>\nmyworkflow\n' | python3 cas_cli.py init
 ```
 
 `agent.py`'s `preflight()` (`agent.py:281`) is the real gate: it validates the
@@ -481,6 +496,7 @@ The existing code has a strong and consistent style. Match it.
 | shared-dir layout | `shared/README.md`, `docs/setup.md` "What lands where", `secretary.py` SYSTEM_PROMPT |
 | Slack behaviour | `docs/slack.md` |
 | the MCP tool list | `tools.create_server()` **and** `tools.tool_names()` |
+| what `cas init` scaffolds | `cas_cli.py`'s templates, `docs/setup.md` "Fast path", `README.md` Quick start |
 
 `secretary.py`'s `SYSTEM_PROMPT` is an f-string that names specific shared files
 and scripts. If you rename any of them, that prompt breaks silently — the
@@ -499,6 +515,9 @@ secretary will just fail to find things at runtime.
 - Do not commit run output. `shared/logs/`, `shared/runs/`, and
   `shared/journal/figures/*` are gitignored; `shared/` in the repo is an empty
   template.
+- Do not commit `workflows/`. It is gitignored — each entry under it is a
+  `cas init`-scaffolded workflow (task, config with a real endpoint UUID,
+  prompts, its own shared dir), specific to one user/machine/campaign.
 - Do not rewrite `prompt.md`'s method sections to be terser. The verbosity is
   deliberate — it is prompt engineering for the CAS agent, and the five-step
   cycle, the "predict before you run" rule, and the append-only rules are the
