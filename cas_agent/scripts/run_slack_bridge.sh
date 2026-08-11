@@ -1,9 +1,9 @@
 #!/bin/bash
 # OPTIONAL. Forwards Slack messages that @-mention the bot onto the announcements
 # board. Needs a bot token with channels:history -- see docs/slack.md.
-# Run from this dir: ./run_slack_bridge.sh
+# Run from anywhere: ./run_slack_bridge.sh (this script cd's to cas_agent/ itself).
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 # source "$HOME/miniconda3/etc/profile.d/conda.sh" && conda activate cas
 umask 002
 export SHARED_DIR="$(cd ../shared && pwd)"

@@ -99,8 +99,8 @@ every submission look like new work and defeat both purposes.
 The framework ships `remote_fn`'s source, not your data files or helper scripts.
 Anything `remote_fn` invokes — a binary, a script, an input deck — must already
 exist on the compute system, at a path you record in the system's `target` block.
-`sync_shared.sh` can help move files if the two machines do not share a
-filesystem.
+`cas_agent/scripts/sync_shared.sh` can help move files if the two machines do not
+share a filesystem.
 
 ## Returning results
 

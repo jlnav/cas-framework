@@ -26,7 +26,8 @@ tar xzf globusconnectpersonal-latest.tgz && cd globusconnectpersonal-*/
 
 Headless, it prints a URL: open it, log in, paste the code back, then give the
 collection a display name. Setup prints the collection ID — that is what goes in
-`sync_shared.sh`. You can find it again under Collections in the Globus web app.
+`cas_agent/scripts/sync_shared.sh`. You can find it again under Collections in the
+Globus web app.
 
 Expose the directory you want to sync by adding it to
 `~/.globusonline/lta/config-paths` (keep the existing `$HOME,0,1` line):
@@ -55,14 +56,15 @@ globus endpoint search --filter-scope my-endpoints    # confirm your collection 
 
 ## Configure the script
 
-Edit `cas_agent/sync_shared.sh` and fill in the collection IDs and paths — the
-values shipped are placeholders. Note that **Globus paths are relative to the
+Edit `cas_agent/scripts/sync_shared.sh` and fill in the collection IDs and paths —
+the values shipped are placeholders. Note that **Globus paths are relative to the
 collection root**, not POSIX paths; this catches people out on HPC collections
 where the root is something like `/lus/eagle/projects`.
 
 Then:
 
 ```
+cd cas_agent/scripts
 ./sync_shared.sh          # publish the shared dir to the mirror
 ./sync_shared.sh -n       # do not wait for the push; leave it running on Globus
 ```

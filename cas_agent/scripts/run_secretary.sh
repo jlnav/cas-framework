@@ -1,8 +1,9 @@
 #!/bin/bash
 # OPTIONAL. Answers board questions so the agents are not interrupted.
-# Run from this dir: ./run_secretary.sh
+# Run from anywhere: ./run_secretary.sh (this script cd's to cas_agent/ itself, so
+# secretary.py's sibling imports resolve the same way agent.py's do).
 set -euo pipefail
-cd "$(dirname "$0")"
+cd "$(dirname "$0")/.."
 # source "$HOME/miniconda3/etc/profile.d/conda.sh" && conda activate cas
 umask 002
 export PATH="$HOME/.local/bin:$PATH"

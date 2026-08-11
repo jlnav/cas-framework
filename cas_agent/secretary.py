@@ -47,7 +47,7 @@ RELAY_PREFIX = "[for the research agent"
 # Noted on the board after the secretary replies, so a research agent reading the
 # board can see the question is dealt with and does not answer it a second time.
 ANSWERED_PREFIX = "[answered by secretary]"
-NOTIFY_SCRIPT = os.path.join(SCRIPT_DIR, "slack_notify.sh")
+NOTIFY_SCRIPT = os.path.join(SCRIPT_DIR, "scripts", "slack_notify.sh")
 
 SYSTEM_PROMPT = f"""You are the secretary for a collaborative agentic search
 workflow. Research agents run on compute nodes and coordinate through shared files.
@@ -63,7 +63,7 @@ Answer from the shared files in {SHARED_DIR}:
   stop_reason, and which prompt file the run used.
 
 These files are large. Use Grep and targeted Read (offset/limit); do not read them
-whole. For which agents ran or are running, use `{SCRIPT_DIR}/list_agents.sh`.
+whole. For which agents ran or are running, use `{SCRIPT_DIR}/scripts/list_agents.sh`.
 Always re-read the files for facts -- the science moves, so never answer a factual
 question from something you were told earlier in this conversation.
 
@@ -87,10 +87,10 @@ If NO agent is running, say so and answer as much as you can from the files inst
 
 # Syncing the shared directory to collaborators
 
-`{SCRIPT_DIR}/sync_shared.sh` publishes the shared directory to a collaborator mirror
+`{SCRIPT_DIR}/scripts/sync_shared.sh` publishes the shared directory to a collaborator mirror
 over Globus. It is OPTIONAL and may not be configured for this workflow -- if its
 collection IDs are still placeholders, say that rather than running it. When it is
-configured you may run it on request:  bash {SCRIPT_DIR}/sync_shared.sh
+configured you may run it on request:  bash {SCRIPT_DIR}/scripts/sync_shared.sh
 It prints the Globus task id. If it fails it exits non-zero and prints why; a common
 cause is an expired Globus session, which a human has to renew with
 `globus session update <site>`. Report the failure text as-is; do not retry in a loop.

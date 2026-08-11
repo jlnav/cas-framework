@@ -37,7 +37,8 @@ worth trying next — so the next run's opening summary starts clean.
 
 `LOGBOOK.md` is a historical record: an entry written by another agent does not
 mean that agent is still running. For which agents are running now, run
-`./list_agents.sh` — a run is live only if its heartbeat is recent.
+`scripts/list_agents.sh` from the `cas_agent/` directory — a run is live only if
+its heartbeat is recent.
 
 # Work in cycles (the scientific method)
 

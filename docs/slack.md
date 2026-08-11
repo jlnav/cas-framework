@@ -46,7 +46,7 @@ export NOTIFY_DAILY_INTERVAL=86400
 Test it without the agent:
 
 ```
-SLACK_WEBHOOK_FILE=~/.slack_webhook bash slack_notify.sh "[TEST] hello"
+SLACK_WEBHOOK_FILE=~/.slack_webhook bash cas_agent/scripts/slack_notify.sh "[TEST] hello"
 ```
 
 ### What gets posted
@@ -88,6 +88,7 @@ You also need the channel ID (`C...`), from the channel's details panel or its
 ### 2. Run the bridge
 
 ```
+cd cas_agent/scripts
 ./run_slack_bridge.sh
 ```
 
@@ -103,6 +104,7 @@ dump channel history onto the board.
 ### 3. Run the secretary (recommended alongside)
 
 ```
+cd cas_agent/scripts
 ./run_secretary.sh
 ```
 

@@ -4,11 +4,11 @@
 on a campaign, submitting work to HPC systems, reasoning about the results, and
 coordinating with each other through a shared directory.
 
-The framework is domain-agnostic. You supply the science and the compute:
+The framework is domain-agnostic. You supply the science and the compute via:
 
-- a task file saying what a job is
-- prompts describing what is being searched and what makes a result good
-- a Globus Compute endpoint on each HPC system you want to use
+- A task file saying what a job is.
+- Prompts describing what is being searched and what makes a result good.
+- A [Globus Compute endpoint](https://www.globus.org/compute) on each HPC system you want to use.
 
 It supplies everything around that: the agent loop, job claiming so several agents
 never duplicate work, run tracking, clean shutdown, and optional chat integration.
@@ -20,7 +20,7 @@ Agentic Search for Quantum Advantage*, which this framework was extracted from.
 
 - **Agents that run continuously.** Submitting work, collecting results, and
   deciding what to try next.
-- **A method, not just a loop.** The agent works in explicit cycles — observe,
+- **A scientific method, not just a loop.** The agent works in explicit cycles — observe,
   hypothesise, predict, experiment, interpret — recording predictions *before*
   running, keeping a terse cross-run logbook, and writing each cycle up in a
   journal.
@@ -43,11 +43,14 @@ Agentic Search for Quantum Advantage*, which this framework was extracted from.
 cas_agent/          the framework. run from here
   agent.py          the round loop, run tracking, shutdown
   tools.py          job submission, claims, capacity, the MCP tools
-  prompt.md         how the agent works (generic) + a DOMAIN section you edit
-  user_prompt.md    the brief for one run
   config.json       your systems, endpoints, queues
-  list_agents.sh    which agents are running
-  kill_agent.sh     stop one cleanly
+  prompts/
+    prompt.md       how the agent works (generic) + a DOMAIN section you edit
+    user_prompt.md  the brief for one run
+  scripts/
+    run_example.sh  launch the agent
+    list_agents.sh  which agents are running
+    kill_agent.sh   stop one cleanly
 example/            a worked example: a toy MPI job you can actually run
 endpoints/          working Globus Compute endpoint templates (PBS, Slurm)
 shared/             the shared directory the agents coordinate through
@@ -64,15 +67,16 @@ pip install -r requirements.txt
    Templates for PBS and Slurm: **[endpoints/](endpoints/README.md)**.
 2. Put the UUID and your queue details in `cas_agent/config.json`.
 3. Write your task — one file. Copy `example/` and edit.
-4. Describe your domain in the DOMAIN section of `cas_agent/prompt.md`, and the
-   run's goal in `cas_agent/user_prompt.md`.
-5. Edit and run `cas_agent/run_example.sh`, inside tmux.
+4. Describe your domain in the DOMAIN section of `cas_agent/prompts/prompt.md`, and
+   the run's goal in `cas_agent/prompts/user_prompt.md`.
+5. Edit and run `cas_agent/scripts/run_example.sh`, inside tmux.
 
 Full walkthrough: **[docs/setup.md](docs/setup.md)**.
 
 ## Running it
 
 ```
+cd cas_agent/scripts
 ./list_agents.sh                     # agents running now
 ./list_agents.sh --all               # every run, and how it ended
 ./kill_agent.sh --drain <run_id>     # finish current work, write up, exit

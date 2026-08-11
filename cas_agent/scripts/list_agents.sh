@@ -9,7 +9,7 @@
 # SHARED_DIR must match the agent's (default is the bundled shared).
 set -euo pipefail
 
-SHARED_DIR="${SHARED_DIR:-$(cd "$(dirname "$0")/../shared" && pwd)}"
+SHARED_DIR="${SHARED_DIR:-$(cd "$(dirname "$0")/../../shared" && pwd)}"
 RUNS_DIR="$SHARED_DIR/runs"
 STALE_AFTER=300     # s without a heartbeat before a run is presumed dead
 

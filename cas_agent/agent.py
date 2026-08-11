@@ -2,8 +2,8 @@
 """
 CAS: an agent that searches a domain by running work on HPC via Globus Compute.
 
-System prompt: prompt.md (method) + SYSTEM.md (where/how runs are hosted)
-User prompt:   user_prompt.md (initial task — editable without touching this file)
+System prompt: prompts/prompt.md (method) + prompts/SYSTEM.md (where/how runs are hosted)
+User prompt:   prompts/user_prompt.md (initial task — editable without touching this file)
 
 Usage:
     python agent.py
@@ -30,10 +30,14 @@ import tools
 from tools import create_server, shutdown_executor
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
+PROMPTS_DIR = os.path.join(SCRIPT_DIR, "prompts")
 SHARED_DIR = os.environ.get("SHARED_DIR", SCRIPT_DIR)
 SYSTEM = os.environ.get("SYSTEM", "example")
 ROLE = os.environ.get("ROLE", "both")
 LOG_DIR = os.path.join(SHARED_DIR, "logs")
+# A bare filename resolved inside PROMPTS_DIR -- not a path. Recorded as-is in
+# meta.json (see _start_run_dir) and shown by list_agents.sh, so keep it a plain
+# name like the shipped user_prompt.md, not something/user_prompt.md.
 USER_PROMPT_FILE = os.environ.get("USER_PROMPT_FILE", "user_prompt.md")
 
 # One timestamp per process, shared by the log file and this run's directory so the
@@ -91,7 +95,7 @@ NOTIFY_DAILY = _bool_env("NOTIFY_DAILY", True)
 NOTIFY_FINISH = _bool_env("NOTIFY_FINISH", True)
 DAILY_INTERVAL = int(os.environ.get("NOTIFY_DAILY_INTERVAL", "86400"))  # seconds between periodic summaries
 PROBLEM_GRACE = int(os.environ.get("NOTIFY_PROBLEM_GRACE", "1800"))     # shut down this long (s) after the agent flags an unresolved blocking problem
-NOTIFY_SCRIPT = os.path.join(SCRIPT_DIR, "slack_notify.sh")
+NOTIFY_SCRIPT = os.path.join(SCRIPT_DIR, "scripts", "slack_notify.sh")
 
 # When a periodic summary is due, the runner asks the agent to write it (its own
 # words) via the notify tool, instead of a fixed harness string.
@@ -184,17 +188,17 @@ class Tee:
 
 
 def load_prompt():
-    with open(os.path.join(SCRIPT_DIR, "prompt.md")) as f:
+    with open(os.path.join(PROMPTS_DIR, "prompt.md")) as f:
         return f.read()
 
 
 def load_system():
-    with open(os.path.join(SCRIPT_DIR, "SYSTEM.md")) as f:
+    with open(os.path.join(PROMPTS_DIR, "SYSTEM.md")) as f:
         return f.read()
 
 
 def load_user_prompt():
-    with open(os.path.join(SCRIPT_DIR, USER_PROMPT_FILE)) as f:
+    with open(os.path.join(PROMPTS_DIR, USER_PROMPT_FILE)) as f:
         return f.read()
 
 
@@ -242,9 +246,12 @@ _last_heartbeat = 0.0
 
 def _start_run_dir():
     os.makedirs(RUN_DIR, exist_ok=True)
+    # Source comes from PROMPTS_DIR; destination stays a flat filename in RUN_DIR
+    # (not RUN_DIR/prompts/name) -- copy2 does not create destination directories,
+    # and RUN_DIR has no prompts/ subdir of its own.
     for name in ("prompt.md", "SYSTEM.md", USER_PROMPT_FILE):
         try:
-            shutil.copy2(os.path.join(SCRIPT_DIR, name), os.path.join(RUN_DIR, name))
+            shutil.copy2(os.path.join(PROMPTS_DIR, name), os.path.join(RUN_DIR, name))
         except Exception as e:
             print(f"[run] could not snapshot {name} (ignored): {e}", flush=True)
     _write_meta(run_id=RUN_ID, system=SYSTEM, role=ROLE,
@@ -288,7 +295,7 @@ def preflight():
             problems.append(f"task preflight() raised: {e}")
     if not os.path.isdir(SHARED_DIR):
         problems.append(f"SHARED_DIR does not exist: {SHARED_DIR}")
-    system_md = os.path.join(SCRIPT_DIR, "SYSTEM.md")
+    system_md = os.path.join(PROMPTS_DIR, "SYSTEM.md")
     if not os.path.isfile(system_md):
         problems.append(f"SYSTEM.md missing: {system_md} (system-details prompt loaded into the agent)")
     # Fail fast if the Globus Compute endpoint is not online -- otherwise every

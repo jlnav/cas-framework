@@ -76,20 +76,20 @@ above on the compute system.
 
 Two files the agent reads:
 
-- `cas_agent/prompt.md` — how to work (cycles, logbook, journal). Generic; the
+- `cas_agent/prompts/prompt.md` — how to work (cycles, logbook, journal). Generic; the
   only part to edit is the **DOMAIN** section at the end, describing what is being
   searched and what makes a result good.
-- `cas_agent/user_prompt.md` — the brief for one particular run. Swap it per run
+- `cas_agent/prompts/user_prompt.md` — the brief for one particular run. Swap it per run
   with `USER_PROMPT_FILE=my_prompt.md`.
 
 The agent's search is only as good as its understanding of what it is looking for.
 
 ## 6. Run
 
-Edit `cas_agent/run_example.sh` (environment, `SHARED_DIR`, `TASK_DIR`), then:
+Edit `cas_agent/scripts/run_example.sh` (environment, `SHARED_DIR`, `TASK_DIR`), then:
 
 ```
-cd cas_agent
+cd cas_agent/scripts
 ./run_example.sh
 ```
 
@@ -100,7 +100,7 @@ Watch it work:
 
 ```
 ./list_agents.sh                    # agents running now
-tail -f ../shared/logs/run_*.log
+tail -f ../../shared/logs/run_*.log
 ```
 
 ## 7. Stop it
