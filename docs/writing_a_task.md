@@ -29,14 +29,12 @@ the agent. Nothing else changes.
 
 ## preflight
 
-Optional. The agent runs its own checks before the first round — the task
-contract, `SHARED_DIR`, `SYSTEM.md`, the endpoint — and exits if any fail. If
-your task defines `preflight()`, it is called as part of that and its return
-value is merged into the same list.
-
+Define `preflight()` to check your task's prerequisites before a run starts.
 Return a list of problem strings, or an empty list (or `None`) if all is well.
-Any problem stops the run before it starts, with your message printed alongside
-the framework's.
+
+The agent already checks its own prerequisites at startup and refuses to start
+if any of them fail. Returned problem strings join that list and stop the run
+too.
 
 ```python
 def preflight():
@@ -46,11 +44,11 @@ def preflight():
     return problems
 ```
 
-Use it for what the framework cannot know: that your binary is where `target`
-says it is, that an input deck parses, that a licence is reachable. It runs on
-the **agent host**, not the compute system, so it cannot check remote paths
-unless that filesystem is shared. Raising instead of returning is caught and
-reported as a problem, but a returned message is clearer.
+Two limits for `preflight()`:
+- It runs on the **agent host**, not the compute system, so it cannot
+  see remote paths unless the two share a filesystem.
+- If it raises an exception instead of returning, this is still caught
+  and reported, but the message may be less clear.
 
 ## JOB_DESC is a prompt
 

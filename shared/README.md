@@ -15,9 +15,5 @@ needs on first run).
     logs/              per-run stdout logs
     journal/figures/   figures referenced from JOURNAL.md
 
-`jobs.jsonl` is a durable record, not coordination state: one line per `submit`,
-`completed`, `local_submit` and `local_completed` event. Nothing reads it back —
-it is there so you can reconstruct what a run actually fired after the fact.
-
 Several agents can share one of these directories, including from different
 machines, provided they can all see the same filesystem.

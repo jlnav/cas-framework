@@ -171,11 +171,6 @@ logs/              per-run stdout
 Each run snapshots the prompts it used into its run directory, so a result stays
 reproducible after you change the prompts.
 
-`jobs.jsonl` is written by the framework and read by nobody: a line per `submit`
-and `completed` (plus the local equivalents), so you can reconstruct what a run
-fired without replaying its log. Note `run/` and `runs/` are different
-directories — `runs/` is per-run history, `run/` is helper-process state.
-
 ## Running several agents
 
 Point more than one agent at the same `SHARED_DIR`, with different `SYSTEM` or
