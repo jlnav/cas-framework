@@ -65,14 +65,14 @@ workflows/                   created by `cas init`, one dir per scaffolded
 
 cas_agent/                  the framework itself; the Python runs FROM this dir
   __init__.py               empty; see the warning below — it does NOT make this importable as a package
-  agent.py        598 ln    the round loop, run dir, heartbeat, shutdown, Slack scheduling
-  tools.py        559 ln    MCP tools, Globus Compute submission, claims, capacity, board reads
+  agent.py        605 ln    the round loop, run dir, heartbeat, shutdown, Slack scheduling
+  tools.py        562 ln    MCP tools, Globus Compute submission, claims, capacity, board reads
   secretary.py    266 ln    optional: answers announcement-board questions from the shared files
   slack_to_board.py 139 ln  optional: Slack -> announcements board bridge
   config.json      68 ln    sites, endpoints, queues, buckets. Site-specific values live ONLY here
 
   prompts/                  CAS agent prompt text (runtime data — see §0)
-    prompt.md     170 ln    system prompt: method (generic) + DOMAIN section (user edits)
+    prompt.md     171 ln    system prompt: method (generic) + DOMAIN section (user edits)
     SYSTEM.md      33 ln    system prompt: where work runs (appended to prompt.md)
     user_prompt.md 33 ln    the CAS agent's first user message: the brief for one run
 
@@ -129,7 +129,7 @@ Only the first is required.
 3. **`slack_to_board.py`** — optional. Polls Slack, appends @-mentions to the
    board. Pure stdlib HTTP; no Slack SDK.
 
-### The round loop (`agent.py:421`)
+### The round loop (`agent.py:428`)
 
 One `ClaudeSDKClient` session lives for the whole run, so the LLM keeps its
 context across every round. Each round:
@@ -147,18 +147,18 @@ check agent-flagged problem grace  ->  maybe post scheduled Slack status
 ```
 
 The prompt for the next round is a **single mutable variable**. Note the
-comment at `agent.py:443`: on wind-down the prompt is *replaced*, not prepended,
+comment at `agent.py:450`: on wind-down the prompt is *replaced*, not prepended,
 because a queued CONTINUE prompt would contradict the wind-down instruction.
 Preserve that distinction if you touch prompt selection.
 
 The wait runs via `loop.run_in_executor(None, tools.wait_for_any, ...)` so the
 asyncio loop stays free — that is what keeps `_heartbeat_loop()` ticking during
-a multi-minute LLM turn (`agent.py:267`).
+a multi-minute LLM turn (`agent.py:270`).
 
 ### Job submission (`tools.py`)
 
 `submit_job` is an MCP tool built from the task plug-in's `JOB_DESC` /
-`JOB_SCHEMA` at import time (`tools.py:342`). It fires a Globus Compute future
+`JOB_SCHEMA` at import time (`tools.py:346`). It fires a Globus Compute future
 and returns immediately with a `job_id`. It refuses submission when any of:
 
 - wind-down requested (`_stop_requested`)
@@ -171,7 +171,7 @@ and returns immediately with a `job_id`. It refuses submission when any of:
 claims, and returns them plus the still-pending list.
 
 The MCP tool set is **dynamic**: `submit_local` / `get_local_completed` only
-exist if the task plug-in defines `local_fn` (`tools.py:545` and
+exist if the task plug-in defines `local_fn` (`tools.py:548` and
 `tools.tool_names()`). If you add a tool you must add it in **both** places.
 
 ---
@@ -183,7 +183,7 @@ if you change the behaviour, update the comment and the matching doc.
 
 ### 4.1 `remote_fn` is shipped **by source**, not by reference
 
-`tools.py:304` sets `ComputeSerializer(strategy_code=AllCodeStrategies())`. The
+`tools.py:308` sets `ComputeSerializer(strategy_code=AllCodeStrategies())`. The
 worker receives only the text of `remote_fn`. It has **no** module imports, no
 globals, no sibling functions.
 
@@ -204,19 +204,22 @@ Symptom of violating this: a confusing `NameError` on the worker only.
 would survive `kill -9` and report a dead agent as alive. Do not replace it
 with a PID check or a lock file.
 
-`STALE_AFTER=300` is duplicated in `scripts/list_agents.sh:14` and
-`scripts/kill_agent.sh:26`;
-`AGENT_ALIVE_WITHIN` (default 300) in `secretary.py:43` is the third copy. Keep
-them consistent.
+The 300s threshold exists in three places: `STALE_AFTER` in
+`scripts/list_agents.sh:14` and `scripts/kill_agent.sh:26`, and
+`AGENT_ALIVE_WITHIN` (default 300) in `secretary.py:43`. This is accepted
+duplication, not an oversight — the two shell scripts are deliberately
+standalone so an operator can copy either one to another machine and run it
+against a shared directory with nothing else present. Keep the three values
+consistent by hand; if you change one, change all three.
 
 ### 4.3 Run directories are permanent history
 
-`shared/runs/<run_id>/` is **never deleted** (`agent.py:205-210`). It holds
+`shared/runs/<run_id>/` is **never deleted** (`agent.py:208-213`). It holds
 `meta.json`, a snapshot of the three prompt files as they were at launch, the
 heartbeat, and the `stop` file. The prompt snapshot is what makes a past result
 reproducible after prompts change.
 
-The snapshot (`_start_run_dir`, `agent.py:247`) copies from `PROMPTS_DIR` but
+The snapshot (`_start_run_dir`, `agent.py:250`) copies from `PROMPTS_DIR` but
 writes flat into `RUN_DIR` (`RUN_DIR/prompt.md`, not `RUN_DIR/prompts/prompt.md`)
 — `shutil.copy2` does not create destination directories, and its `except` there
 only prints `(ignored)`, so a path change here can silently drop the snapshot
@@ -252,11 +255,11 @@ block work forever.
 
 ### 4.6 The announcements board is **polled**, not watched
 
-`tools.read_announcements()` (`tools.py:277`) documents why: the board may be
+`tools.read_announcements()` (`tools.py:281`) documents why: the board may be
 written from another host onto a shared filesystem, where inotify does not
 reliably fire.
 
-`_new_board_lines()` (`agent.py:154`, mirrored in `secretary.py:145`) returns
+`_new_board_lines()` (`agent.py:157`, mirrored in `secretary.py:145`) returns
 only lines appended since the last look, falling back to the whole board if it
 was edited rather than appended. Without this, any board change re-delivers
 every old message and the agent re-acts on things it already handled.
@@ -273,13 +276,13 @@ Two anti-loop rules exist and must be preserved:
 `request_stop()` only refuses *new* submissions. Collection is unaffected. The
 loop then keeps running until `jobs_in_flight() == 0`, and only then grants up
 to `MAX_FINALIZE_ROUNDS = 2` extra turns so the agent can write the journal and
-LOGBOOK before the process exits (`agent.py:475`).
+LOGBOOK before the process exits (`agent.py:479`).
 
 `--drain` (writes the `stop` file) is the supported stop path and works from any
 host that can see the shared directory. `--now` sends SIGTERM, abandons
 in-flight jobs, and refuses to run cross-host without `--force`.
 
-SIGTERM is explicitly trapped (`agent.py:391`) by cancelling the main task,
+SIGTERM is explicitly trapped (`agent.py:394`) by cancelling the main task,
 because the default SIGTERM disposition would skip the `finally` block and lose
 the meta.json update and the finish notification.
 
@@ -291,7 +294,7 @@ failure must never affect a run. Keep it that way.
 
 ### 4.9 `finally` ordering in shutdown
 
-`agent.py:572` writes `meta.json` and removes the heartbeat **before**
+`agent.py:575` writes `meta.json` and removes the heartbeat **before**
 `shutdown_executor()`, because shutting down the local executor can block on a
 long-running local job. If ordered the other way, a crash there would leave the
 run frozen as `status: running` forever.
@@ -317,8 +320,9 @@ def local_fn(args)               # cheap comparator on the agent host
 def preflight() -> list[str]     # task's own startup checks; returns problems
 ```
 
-`preflight()` is checked at `agent.py:284` but is *not* documented in
-`docs/writing_a_task.md`. If you touch that doc, consider adding it.
+A task's `preflight()` is merged into the agent's own startup checks at
+`agent.py:294`; a raise there is caught and reported as a problem. Documented in
+`docs/writing_a_task.md` under "preflight".
 
 `job_key` must be stable and must contain nothing incidental (no timestamp, no
 run id) — otherwise every submission looks like new work and both dedup and
@@ -401,34 +405,45 @@ The word "SYSTEM" is overloaded three ways. Read carefully before editing:
 
 - `SYSTEM` env var — selects a `config.json` entry.
 - `SYSTEM.md` — a prompt fragment describing *where work runs*, appended to
-  `prompt.md` to form the CAS agent's system prompt (`agent.py:348`).
+  `prompt.md` to form the CAS agent's system prompt (`agent.py:352`).
 - "system prompt" — the LLM concept.
 
-Similarly, `shared/run/` (bridge/secretary state + a pid file) is a different
-directory from `shared/runs/` (per-run history). Both exist.
+Similarly, `shared/run/` (secretary + Slack-bridge state, and the agent's pid
+file) is a different directory from `shared/runs/` (per-run history). Both
+exist.
 
 ---
 
-## 8. Known rough edges
+## 8. Deliberate oddities, and one real gap
 
-Facts, not opinions — verified against the source. Do not "fix" these silently
-as part of an unrelated change; they are worth their own commit.
+Things that look like defects and are not. Verified against the source. Do not
+"tidy" any of these as part of an unrelated change — each was looked at and
+kept on purpose.
 
-- **Dead code.** `tools.REMOTE_TIMEOUT` and `tools.LOCAL_TIMEOUT`
-  (`tools.py:70-71`) are defined from env vars and never read. `stop_is_requested()`
-  (`tools.py:234`) has no callers. `_last_success_time` (`tools.py:100`) is
-  assigned and never read.
-- **Stale comment.** `agent.py:378` says the pid file exists "so kill_agent.sh
-  can target THIS agent", but `kill_agent.sh` reads the pid from `meta.json`.
-  Nothing reads `shared/run/agent_<SYSTEM>_<ROLE>.pid`.
-- **Duplicated shell logic.** `meta_get`, `describe`, and `is_running` are
-  byte-for-byte duplicated between `list_agents.sh` and `kill_agent.sh`.
-- **Undocumented artefact.** `tools.py` writes `jobs.jsonl` (`JOBS_LOG`) into
-  `SHARED_DIR`, but neither `shared/README.md` nor `docs/setup.md` lists it.
-- **Comments reference tests that do not exist** (`agent.py:85`, `agent.py:503`
-  say "tests do"). There is no test suite in this repository.
+- **`stop_is_requested()` (`tools.py:234`) has no in-repo callers.** Kept as the
+  read side of `request_stop()`: `_stop_requested` is module state, and callers
+  outside `tools.py` must ask for it rather than reach in. `agent.py` happens to
+  track wind-down with its own local `stopping` variable instead.
+- **The pid file is written and never read.** `agent.py:381-387` writes
+  `shared/run/agent_<SYSTEM>_<ROLE>.pid` and the `finally` block removes it;
+  nothing in this repo reads it (`kill_agent.sh` takes the pid from the run's
+  `meta.json`, which also records the host, so it is safe cross-machine). It is
+  kept for external tooling that may watch for it. Do not start depending on it
+  internally — it is absent after a clean exit and stale after a crash, which is
+  precisely why liveness is the heartbeat (§4.2).
+- **`meta_get`, `describe`, and `is_running` are byte-for-byte duplicated**
+  between `list_agents.sh` and `kill_agent.sh`, as is `STALE_AFTER=300`. This is
+  intentional: both scripts are standalone so an operator can copy either one
+  alone to another machine and run it against a shared directory. Factoring them
+  into a sourced helper would break that. Edit both together.
 - **`sync_shared.sh` ships with placeholder UUIDs** (`00000000-...`) and paths.
-  `config.json` does too. That is intentional — they are templates.
+  `config.json` does too. They are templates.
+
+The real gap:
+
+- **No test suite.** There is no `tests/`, no linter config, and no CI. §9
+  describes what verification is actually possible. Do not add comments implying
+  tests exist.
 
 ---
 
@@ -455,7 +470,7 @@ python3 -m json.tool cas_agent/config.json > /dev/null
 printf 'y\n<uuid>\nmyworkflow\n' | python3 cas_cli.py init
 ```
 
-`agent.py`'s `preflight()` (`agent.py:281`) is the real gate: it validates the
+`agent.py`'s `preflight()` (`agent.py:284`) is the real gate: it validates the
 task contract, `SHARED_DIR` existence and writability, `SYSTEM.md`, and endpoint
 online status, then `sys.exit(1)` with a list of problems. Extend it rather than
 adding checks scattered through the loop.
@@ -463,13 +478,19 @@ adding checks scattered through the loop.
 Say plainly when you cannot verify something end to end. Do not claim a change
 works because it parses.
 
+**Line references in this file drift.** Every `file.py:NN` below and above is a
+hand-maintained pointer, and inserting a line anywhere above one invalidates it
+silently. If you add or remove lines in `agent.py`, `tools.py`, `secretary.py`
+or `slack_to_board.py`, re-check the references to that file here before you
+finish — grep this file for its name.
+
 ### Code style, as actually practised here
 
 The existing code has a strong and consistent style. Match it.
 
 - **Comments explain *why*, at length, and often pre-empt a plausible "fix".**
-  See `agent.py:223` (heartbeat vs marker file), `agent.py:154` (new board
-  lines), `tools.py:277` (poll vs inotify), `scripts/sync_shared.sh:70` (why the pull is
+  See `agent.py:230` (heartbeat vs marker file), `agent.py:157` (new board
+  lines), `tools.py:281` (poll vs inotify), `scripts/sync_shared.sh:70` (why the pull is
   commented out). This is the codebase's main asset. When you change such code,
   update its rationale comment; when you add non-obvious code, write one.
 - Module docstrings describe purpose *and* usage.

@@ -67,8 +67,9 @@ if TASK_DIR not in sys.path:
 task = importlib.import_module(os.environ.get("TASK_MODULE", "task"))
 HAS_LOCAL = hasattr(task, "local_fn")
 
-REMOTE_TIMEOUT = int(os.environ.get("CAS_REMOTE_TIMEOUT", "43200"))   # 12h client-side wait
-LOCAL_TIMEOUT = int(os.environ.get("CAS_LOCAL_TIMEOUT", "14400"))     # 4h
+# There is deliberately NO client-side timeout on a job. An HPC queue wait of many
+# hours is normal and must not be mistaken for a hang; health is judged by
+# backend_trouble() instead. agent.py's CAS_STALL_LIMIT is the opt-in cap.
 LOCAL_MAX_CONCURRENT = 1   # a local job is assumed to use the whole node
 
 # One Executor per bucket, created lazily and reused. Each distinct user_endpoint_config
@@ -97,7 +98,6 @@ JOBS_LOG = os.path.join(SHARED_DIR, "jobs.jsonl")          # durable record of e
 ANNOUNCEMENTS_FILE = os.path.join(SHARED_DIR, "ANNOUNCEMENTS.md")
 
 NOTIFY_SCRIPT = os.path.join(SCRIPT_DIR, "scripts", "slack_notify.sh")
-_last_success_time = None   # last non-error completion (real progress)
 _problem_since = None       # when the agent flagged a blocking problem (None = none)
 
 
@@ -232,6 +232,10 @@ def request_stop():
 
 
 def stop_is_requested():
+    """Read side of request_stop(). Kept as part of this module's interface even
+    though agent.py currently tracks wind-down with its own `stopping` variable:
+    _stop_requested is module state, and anything outside this file must ask for it
+    rather than reach in. Not dead code -- deliberately public."""
     return _stop_requested
 
 
@@ -396,7 +400,7 @@ GET_COMPLETED_DESC = (
 
 @tool("get_completed_jobs", GET_COMPLETED_DESC, {})
 async def get_completed_jobs(args):
-    global _last_success_time, _problem_since
+    global _problem_since
     completed = []
     for job_id, info in list(_jobs.items()):
         fut = info["future"]
@@ -412,7 +416,6 @@ async def get_completed_jobs(args):
         res["job_id"] = job_id
         res.setdefault("key", info["key"])
         if "error" not in res:
-            _last_success_time = time.time()
             _problem_since = None        # real progress clears any flagged problem
         completed.append(res)
         _append_jobs_log({"event": "completed", "job_id": job_id, "key": info["key"],

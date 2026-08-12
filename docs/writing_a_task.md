@@ -21,10 +21,36 @@ Optional:
 ```python
 def bucket_for(args) -> str                  # route to a named bucket in config.json
 LOCAL_DESC, LOCAL_SCHEMA, local_fn(args)     # a cheap comparator on the agent's host
+def preflight() -> list[str]                 # your own startup checks
 ```
 
 If `local_fn` is absent, the framework simply does not offer the local tools to
 the agent. Nothing else changes.
+
+## preflight
+
+Optional. The agent runs its own checks before the first round — the task
+contract, `SHARED_DIR`, `SYSTEM.md`, the endpoint — and exits if any fail. If
+your task defines `preflight()`, it is called as part of that and its return
+value is merged into the same list.
+
+Return a list of problem strings, or an empty list (or `None`) if all is well.
+Any problem stops the run before it starts, with your message printed alongside
+the framework's.
+
+```python
+def preflight():
+    problems = []
+    if not os.path.isfile(SOLVER_INPUT_DECK):
+        problems.append(f"input deck missing: {SOLVER_INPUT_DECK}")
+    return problems
+```
+
+Use it for what the framework cannot know: that your binary is where `target`
+says it is, that an input deck parses, that a licence is reachable. It runs on
+the **agent host**, not the compute system, so it cannot check remote paths
+unless that filesystem is shared. Raising instead of returning is caught and
+reported as a problem, but a returned message is clearer.
 
 ## JOB_DESC is a prompt
 
@@ -126,3 +152,4 @@ caught and reported too, but a deliberate error message is far more useful.
 - [ ] `job_key` is stable and carries nothing incidental
 - [ ] failures return `{"error": ...}` with useful context
 - [ ] whatever `remote_fn` invokes exists on the compute system
+- [ ] anything else the task assumes is checked in `preflight()`

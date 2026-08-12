@@ -162,12 +162,19 @@ results.jsonl      one JSON object per result
 LOGBOOK.md         terse cross-run memory
 JOURNAL.md         written-up cycles
 claims.jsonl       cross-agent work claims (do not edit)
+jobs.jsonl         every job submitted and collected (audit trail)
 runs/<run_id>/     metadata, prompt snapshots, heartbeat
+run/               secretary and Slack-bridge state
 logs/              per-run stdout
 ```
 
 Each run snapshots the prompts it used into its run directory, so a result stays
 reproducible after you change the prompts.
+
+`jobs.jsonl` is written by the framework and read by nobody: a line per `submit`
+and `completed` (plus the local equivalents), so you can reconstruct what a run
+fired without replaying its log. Note `run/` and `runs/` are different
+directories — `runs/` is per-run history, `run/` is helper-process state.
 
 ## Running several agents
 
