@@ -3,6 +3,24 @@
 Getting from a clone to a running agent. Slack and Globus Transfer are optional
 and are covered separately; you do not need either to run.
 
+## Fast path: `cas init`
+
+Once you have a Globus Compute endpoint (step 2 below), `cas init` does steps
+3-5 for you: it checks the requirements from step 1, asks for the endpoint
+UUID, asks for a name, and scaffolds a self-contained workflow under
+`workflows/<name>/` — a copy of the example task, a `config.json` with the UUID
+filled in, its own prompt files, and a `run.sh` — then prints exactly what to
+edit before running it.
+
+```
+pip install -e .
+cas init
+```
+
+The rest of this page is the manual walkthrough `cas init` automates, useful if
+you want to understand what each piece does or you are not starting from the
+bundled example.
+
 ## 1. Install
 
 Python 3.10+ and:
@@ -41,7 +59,10 @@ There is a two-line test for this in the endpoints README.
 
 ## 3. Configure your system
 
-Edit `cas_agent/config.json`. Set the endpoint UUID, and under `target` put any
+`cas init` generates this file per workflow, under `workflows/<name>/config.json`
+(referenced by `CONFIG_FILE` in the generated `run.sh`), with the endpoint UUID
+already filled in. To edit it by hand instead, or to edit the bundled example's
+own `cas_agent/config.json`: set the endpoint UUID, and under `target` put any
 paths the remote job needs. Buckets are named resource shapes; one is enough to
 start.
 
@@ -67,26 +88,42 @@ at first.
 ## 4. Write your task
 
 One file saying what a job is: see **[writing_a_task.md](writing_a_task.md)**.
-Start by copying `example/`.
+`cas init` starts you off with a copy of `example/task.py` in your new
+workflow directory; start by editing that (or copy `example/` yourself if
+working by hand).
 
-To run the bundled example instead, copy `mpi_pi.py` to the `work_dir` you set
-above on the compute system.
+To run the bundled example instead, copy `mpi_pi.py` (also copied into your
+workflow directory by `cas init`) to the `work_dir` you set above on the
+compute system.
 
 ## 5. Describe the domain
 
-Two files the agent reads:
+Two files the agent reads, per workflow:
 
-- `cas_agent/prompts/prompt.md` — how to work (cycles, logbook, journal). Generic; the
+- `prompts/prompt.md` — how to work (cycles, logbook, journal). Generic; the
   only part to edit is the **DOMAIN** section at the end, describing what is being
   searched and what makes a result good.
-- `cas_agent/prompts/user_prompt.md` — the brief for one particular run. Swap it per run
-  with `USER_PROMPT_FILE=my_prompt.md`.
+- `prompts/user_prompt.md` — the brief for one particular run. Swap it per run
+  with `USER_PROMPT_FILE=my_prompt.md` (resolved inside `PROMPTS_DIR`).
+
+A workflow scaffolded by `cas init` has its own copy of both, under
+`workflows/<name>/prompts/`, referenced by `PROMPTS_DIR` in its `run.sh`. Editing
+the bundled example directly instead means editing `cas_agent/prompts/`.
 
 The agent's search is only as good as its understanding of what it is looking for.
 
 ## 6. Run
 
-Edit `cas_agent/scripts/run_example.sh` (environment, `SHARED_DIR`, `TASK_DIR`), then:
+`cas init` generates `workflows/<name>/run.sh` already pointed at that
+workflow's task, config, prompts and shared dir. Edit it further if needed,
+then:
+
+```
+bash workflows/<name>/run.sh
+```
+
+To run the bundled example directly instead, edit
+`cas_agent/scripts/run_example.sh` (environment, `SHARED_DIR`, `TASK_DIR`), then:
 
 ```
 cd cas_agent/scripts

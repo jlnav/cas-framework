@@ -16,6 +16,8 @@ never duplicate work, run tracking, clean shutdown, and optional chat integratio
 A concrete instance is named `CAS-<domain>` — for example CAS-QA, *Collaborative
 Agentic Search for Quantum Advantage*, which this framework was extracted from.
 
+Claude models are primarily supported at this time.
+
 ## What it gives you
 
 - **Agents that run continuously.** Submitting work, collecting results, and
@@ -40,36 +42,43 @@ Agentic Search for Quantum Advantage*, which this framework was extracted from.
 ## Layout
 
 ```
+cas_cli.py          `cas` CLI (currently: `cas init`, scaffolds a workflow)
 cas_agent/          the framework. run from here
   agent.py          the round loop, run tracking, shutdown
   tools.py          job submission, claims, capacity, the MCP tools
-  config.json       your systems, endpoints, queues
+  config.json       the bundled example's systems, endpoints, queues
   prompts/
     prompt.md       how the agent works (generic) + a DOMAIN section you edit
     user_prompt.md  the brief for one run
   scripts/
-    run_example.sh  launch the agent
+    run_example.sh  launch the agent directly on the bundled example
     list_agents.sh  which agents are running
     kill_agent.sh   stop one cleanly
 example/            a worked example: a toy MPI job you can actually run
 endpoints/          working Globus Compute endpoint templates (PBS, Slurm)
-shared/             the shared directory the agents coordinate through
+shared/             template of the shared directory agents coordinate through
+workflows/          created by `cas init`; one self-contained dir per workflow
+                    (task.py, config.json, prompts/, shared/, run.sh) -- gitignored
 docs/               setup and optional extras
 ```
 
 ## Quick start
 
 ```
-pip install -r requirements.txt
+pip install -e .
 ```
 
 1. Start a Globus Compute endpoint on your compute system and note its UUID.
    Templates for PBS and Slurm: **[endpoints/](endpoints/README.md)**.
-2. Put the UUID and your queue details in `cas_agent/config.json`.
-3. Write your task — one file. Copy `example/` and edit.
-4. Describe your domain in the DOMAIN section of `cas_agent/prompts/prompt.md`, and
-   the run's goal in `cas_agent/prompts/user_prompt.md`.
-5. Edit and run `cas_agent/scripts/run_example.sh`, inside tmux.
+2. Run `cas init`. It checks requirements, asks for the endpoint UUID, and
+   scaffolds a self-contained workflow under `workflows/<name>/` (task, config,
+   prompts, shared dir, launcher) with next steps printed at the end.
+3. Edit `workflows/<name>/config.json` (paths, account, queue), and either copy
+   `mpi_pi.py` to your `work_dir` to run the bundled example, or replace
+   `task.py` with your own science.
+4. Describe your domain in the DOMAIN section of `workflows/<name>/prompts/prompt.md`,
+   and the run's goal in `workflows/<name>/prompts/user_prompt.md`.
+5. Run `bash workflows/<name>/run.sh`, inside tmux.
 
 Full walkthrough: **[docs/setup.md](docs/setup.md)**.
 
